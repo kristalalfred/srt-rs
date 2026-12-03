@@ -130,10 +130,15 @@ impl<'a> SenderContext<'a> {
             self.stats.rx_light_ack += 1;
         }
 
+        let rtt = ack.rtt();
+        if let Some(rtt) = &rtt {
+            self.stats.tx_average_rtt =
+                Duration::from_micros(u64::try_from(rtt.mean().as_micros()).unwrap_or(0));
+        }
         match self.sender.send_buffer.update_largest_acked_seq_number(
             ack.ack_number(),
             ack.full_ack_seq_number(),
-            ack.rtt(),
+            rtt,
         ) {
             Ok(AckAction {
                 received: _,

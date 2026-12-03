@@ -177,6 +177,8 @@ impl<'a> ReceiverContext<'a> {
         self.stats.rx_ack2 += 1;
         let rtt = self.receiver.arq.handle_ack2_packet(now, seq_num);
         if let Some(rtt) = rtt {
+            self.stats.rx_average_rtt =
+                Duration::from_micros(u64::try_from(rtt.mean().as_micros()).unwrap_or(0));
             self.timers.update_rtt(rtt);
             //self.warn("ack not found", now, &seq_num);
             self.stats.rx_ack2_errors += 1;
