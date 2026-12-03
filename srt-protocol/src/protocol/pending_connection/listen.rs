@@ -427,6 +427,40 @@ mod test {
     }
 
     #[test]
+    fn response_carries_the_negotiated_latency() {
+        let mut l = test_listen();
+        l.handle_packet(
+            Instant::now(),
+            Ok((build_hs_pack(test_induction()), conn_addr())),
+        );
+        let resp = l.handle_packet(
+            Instant::now(),
+            Ok((build_hs_pack(test_conclusion()), conn_addr())),
+        );
+        let Connected(
+            _,
+            Connection {
+                handshake: Handshake::Listener(ControlTypes::Handshake(info)),
+                settings,
+            },
+        ) = resp
+        else {
+            panic!("expected a connection, got {resp:?}");
+        };
+        let HandshakeVsInfo::V5(HsV5Info {
+            ext_hs: Some(SrtControlPacket::HandshakeResponse(response)),
+            ..
+        }) = info.info
+        else {
+            panic!("expected a handshake response");
+        };
+        assert_eq!(response.send_latency, Duration::from_secs(2));
+        assert_eq!(response.recv_latency, Duration::from_secs(1));
+        assert_eq!(settings.send_tsbpd_latency, response.send_latency);
+        assert_eq!(settings.recv_tsbpd_latency, response.recv_latency);
+    }
+
+    #[test]
     fn send_data_packet() {
         let mut l = test_listen();
 

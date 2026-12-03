@@ -115,8 +115,8 @@ pub fn gen_access_control_response(
             ext_hs: Some(SrtControlPacket::HandshakeResponse(SrtHandshake {
                 version: SrtVersion::CURRENT,
                 flags: SrtShakeFlags::SUPPORTED,
-                send_latency: settings.send_latency,
-                recv_latency: settings.recv_latency,
+                send_latency: max(settings.send_latency, hs.recv_latency),
+                recv_latency: max(settings.recv_latency, hs.send_latency),
             })),
             ext_km: outgoing_ext_km.map(SrtControlPacket::KeyRefreshResponse),
             ext_group: None,
